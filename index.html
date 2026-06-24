@@ -103,7 +103,16 @@
           { name: "Superboy", img: "https://i.pinimg.com/1200x/70/d3/45/70d345e2d54b002fbc96b4ae8aa255e5.jpg" },
           { name: "Gwen Tennyson", img: "https://i.pinimg.com/736x/f7/59/57/f75957bd5bad8195e2322e58de3f8119.jpg" },
           { name: "Poison Ivy", img: "https://i.pinimg.com/736x/72/f5/98/72f598d1ca69f3de7f38206b38d79066.jpg" },
-          { name: "Shinobu", img: "https://i.pinimg.com/736x/8b/71/a5/8b71a53282f08aea93f83852a01e4e44.jpg" }
+          { name: "Shinobu", img: "https://i.pinimg.com/736x/8b/71/a5/8b71a53282f08aea93f83852a01e4e44.jpg" },
+          // Kotha characters add cheyabaddayi
+          { name: "Raichu", img: "https://i.pinimg.com/736x/2f/c5/79/2fc57948a843494b8cabd4e8bf8b6999.jpg" },
+          { name: "Toph", img: "https://i.pinimg.com/1200x/44/aa/aa/44aaaa313ef8650f6d25c019fbe3962c.jpg" },
+          { name: "Jessie", img: "https://i.pinimg.com/736x/6b/a3/9e/6ba39e29b3881330e665c740ef54b3ff.jpg" },
+          { name: "Stellarubia", img: "https://i.pinimg.com/736x/e4/d2/03/e4d20346cfa69a97a888037b8f2d2a5d.jpg" },
+          { name: "Ty Lee", img: "https://i.pinimg.com/736x/83/6c/a5/836ca5b4fc5270a11de52cb04a9a3561.jpg" },
+          { name: "Vanessa", img: "https://i.pinimg.com/736x/1d/af/58/1daf5857ff6db0477e65620db1701f2e.jpg" },
+          { name: "Tom Lucitor", img: "https://i.pinimg.com/736x/11/96/e7/1196e797ccaabe2653d221d4a692d9e8.jpg" },
+          { name: "Garu", img: "https://i.pinimg.com/736x/22/b3/38/22b3382c1015820041c101f1e01ec28d.jpg" }
         ];
 
         // LISTA GIOCHI COMPLETA
@@ -123,7 +132,8 @@
             WIRE_MATCH: 'wire_match',
             ALPHABET: 'alphabet',
             GUESS_TYPE: 'guess_type',
-            UNLOCK_CODE: 'unlock_code' // *** NUOVO GIOCO ***
+            UNLOCK_CODE: 'unlock_code',
+            WHACK_MOLE: 'whack_mole' // *** NUOVO GIOCO ***
         };
 
         // --- INIZIALIZZAZIONE AUTH ---
@@ -541,6 +551,9 @@
                     statusText: 'MEMORIZZA!',
                     lastPos: null
                 };
+            } else if (type === MINIGAMES.WHACK_MOLE) {
+                // *** WHACK A MOLE INIT ***
+                mgState = { score: 0, target: 10, grid: Array(9).fill(null), frozen: false };
             }
         }
 
@@ -759,6 +772,7 @@
                 else if (gameType === MINIGAMES.ALPHABET) title = "ORDINA<br>ALFABETO";
                 else if (gameType === MINIGAMES.GUESS_TYPE) title = "INDOVINA<br>IL TIPO";
                 else if (gameType === MINIGAMES.UNLOCK_CODE) title = "CODICE<br>SBLOCCO";
+                else if (gameType === MINIGAMES.WHACK_MOLE) title = "ACCHIAPPA<br>LA TALPA";
                 
                 contentHtml = `<div class="text-center animate-fadeIn"><h2 class="text-xl text-cyan-400 font-black tracking-[0.2em] mb-4 uppercase">Next Challenge</h2><h1 class="text-5xl md:text-7xl font-black text-white mb-8 uppercase italic tracking-tighter drop-shadow-lg">${title}</h1><div class="text-9xl font-mono text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 to-yellow-600 font-black scale-110">${introTimer}</div></div>`;
                 mainArea.innerHTML = contentHtml;
@@ -1145,6 +1159,97 @@
                 // Start first round
                 renderUnlockCode();
                 runRoundLogic();
+            } else if (type === MINIGAMES.WHACK_MOLE) {
+                // *** WHACK A MOLE LOGIC ***
+                const renderMoles = () => {
+                    const gridHtml = mgState.grid.map((cell, i) => {
+                        let content = '';
+                        let bgClass = 'bg-slate-800 border-slate-600';
+                        let anim = '';
+                        
+                        if (cell === 'mole') {
+                            content = '👽';
+                            bgClass = 'bg-green-900/50 border-green-500 hover:bg-green-800 shadow-[inset_0_0_20px_rgba(34,197,94,0.3)]';
+                            anim = 'animate-[bounce_0.3s_ease-out]';
+                        } else if (cell === 'bomb') {
+                            content = '💣';
+                            bgClass = 'bg-red-900/50 border-red-500 hover:bg-red-800 shadow-[inset_0_0_20px_rgba(239,68,68,0.3)]';
+                            anim = 'animate-[pulse_0.5s_infinite]';
+                        }
+                        
+                        return `<div onclick="clickHole(${i})" class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 ${bgClass} flex items-center justify-center text-5xl cursor-pointer shadow-lg transition-colors overflow-hidden select-none active:scale-95"><div class="absolute inset-0 flex items-center justify-center ${anim}">${content}</div></div>`;
+                    }).join('');
+
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center justify-center w-full h-full max-w-lg select-none touch-none ${mgState.frozen ? 'bg-red-900/20' : ''} transition-colors duration-300 rounded-3xl p-4">
+                            <div class="mb-6 text-center animate-fadeIn">
+                                <h2 class="text-xl font-bold text-slate-500 uppercase tracking-[0.2em] mb-1">ALIENI: <span class="${mgState.score >= mgState.target ? 'text-green-400' : 'text-cyan-400'}">${mgState.score}/${mgState.target}</span></h2>
+                                <div class="text-4xl sm:text-5xl font-black italic tracking-tighter ${mgState.frozen ? 'text-red-500 animate-pulse' : 'text-white'}">${mgState.frozen ? 'BLOCCATO!' : 'COLPISCI!'}</div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3 sm:gap-4 p-4 sm:p-6 bg-slate-900 rounded-3xl border-4 border-slate-700 shadow-2xl relative ${mgState.frozen ? 'shake-anim grayscale opacity-80 pointer-events-none' : ''}">
+                                ${gridHtml}
+                                ${mgState.frozen ? '<div class="absolute inset-0 flex items-center justify-center text-8xl z-10 drop-shadow-2xl opacity-80 pointer-events-none">❌</div>' : ''}
+                            </div>
+                        </div>
+                    `;
+                };
+
+                window.clickHole = (idx) => {
+                    if (mgState.frozen || mgState.grid[idx] === null) return;
+                    
+                    if (mgState.grid[idx] === 'mole') {
+                        mgState.grid[idx] = null;
+                        mgState.score++;
+                        playTone(600, 0.05); playTone(800, 0.1); // Suono di successo
+                        renderMoles();
+                        
+                        if (mgState.score >= mgState.target) {
+                            mgState.frozen = true;
+                            setGameTimeout(completeMinigame, 500);
+                        }
+                    } else if (mgState.grid[idx] === 'bomb') {
+                        mgState.grid[idx] = null;
+                        mgState.frozen = true;
+                        playTone(150, 0.4); playTone(100, 0.4); // Suono errore
+                        renderMoles();
+                        
+                        // Penalità di 2 secondi
+                        setGameTimeout(() => {
+                            mgState.frozen = false;
+                            renderMoles();
+                        }, 2000);
+                    }
+                };
+
+                const spawnEntity = () => {
+                    if (mgState.frozen || mgState.score >= mgState.target) return;
+                    
+                    const emptyIndices = mgState.grid.map((c, i) => c === null ? i : -1).filter(i => i !== -1);
+                    if (emptyIndices.length > 0) {
+                        const randomIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                        // 25% probabilità di bomba
+                        const isBomb = Math.random() < 0.25; 
+                        
+                        mgState.grid[randomIdx] = isBomb ? 'bomb' : 'mole';
+                        renderMoles();
+                        
+                        // Il tempo per colpire diminuisce man mano che si fanno punti (aumenta la difficoltà)
+                        const appearTime = Math.max(450, 1100 - (mgState.score * 50));
+                        setGameTimeout(() => {
+                            // Se non è stato cliccato nel frattempo, fallo scomparire
+                            if (mgState.grid[randomIdx] !== null) {
+                                mgState.grid[randomIdx] = null;
+                                if (!mgState.frozen) renderMoles();
+                            }
+                        }, appearTime);
+                    }
+                };
+
+                // Spawna un'entità ogni 600 millisecondi
+                const spawnInterval = setInterval(spawnEntity, 600);
+                activeIntervals.push(spawnInterval);
+                
+                renderMoles();
             }
         }
     </script>
